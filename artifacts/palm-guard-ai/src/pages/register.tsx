@@ -2,7 +2,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useLocation } from "wouter";
-import { useRegister } from "@workspace/api-client-react";
+import React, { useState } from "react";
+import { registerUser } from "@/lib/authAndBusinessService";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/hooks/use-translation";
 import { Button } from "@/components/ui/button";
@@ -13,41 +14,64 @@ import { Leaf, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 
+// الـ Schema متطابقة مع الـ RegisterDto في الـ C#
 const schema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6),
+  userName: z.string().min(2, { message: "اسم المستخدم يجب أن يكون حرفين على الأقل" }),
+  email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
+  password: z.string().min(6, { message: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" }),
+  phoneNumber: z.string().min(11, { message: "رقم الهاتف غير صحيح" }),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 export default function Register() {
-  const { t, language } = useTranslation();
+  const { language } = useTranslation();
   const { setToken } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const registerMutation = useRegister();
+  const [isPending, setIsPending] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { userName: "", email: "", password: "", phoneNumber: "" },
   });
 
-  const onSubmit = (values: FormValues) => {
-    registerMutation.mutate({ data: values }, {
-      onSuccess: (data) => {
+  const onSubmit = async (values: FormValues) => {
+    setIsPending(true);
+    try {
+      // عمل Mapping للبيانات لتبعتها PascalCase زي الـ C# Dto بالظبط
+      const mappedData = {
+        Email: values.email,
+        Password: values.password,
+        UserName: values.userName,
+        PhoneNumber: values.phoneNumber
+      };
+
+      const data = await registerUser(mappedData);
+      
+      if (data && data.token) {
         setToken(data.token);
-        setLocation("/dashboard");
-      },
-      onError: (err: unknown) => {
-        const msg = (err as { data?: { error?: string } })?.data?.error;
-        toast({
-          title: language === "ar" ? "فشل إنشاء الحساب" : "Registration failed",
-          description: msg || (language === "ar" ? "البريد الإلكتروني مستخدم بالفعل" : "Email already in use"),
-          variant: "destructive",
-        });
-      },
-    });
+      }
+      
+      toast({
+        title: language === "ar" ? "تم إنشاء الحساب" : "Account created",
+        description: language === "ar" ? "تم تسجيل حسابك بنجاح جاري التحويل..." : "Your account has been created successfully.",
+      });
+
+      setLocation("/dashboard");
+
+    } catch (err: any) {
+      console.error("Registration Error:", err);
+      const msg = err.response?.data?.message || err.response?.data?.error;
+      
+      toast({
+        title: language === "ar" ? "فشل إنشاء الحساب" : "Registration failed",
+        description: msg || (language === "ar" ? "تأكد من البيانات أو البريد مستخدم بالفعل" : "Please check your data"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -69,15 +93,19 @@ export default function Register() {
           <CardContent className="pt-6">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField control={form.control} name="name" render={({ field }) => (
+                
+                {/* حقل اسم المستخدم */}
+                <FormField control={form.control} name="userName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{language === "ar" ? "الاسم" : "Full Name"}</FormLabel>
+                    <FormLabel>{language === "ar" ? "اسم المستخدم" : "Username"}</FormLabel>
                     <FormControl>
-                      <Input data-testid="input-name" placeholder={language === "ar" ? "محمد علي" : "Ahmed Ali"} {...field} />
+                      <Input data-testid="input-username" placeholder={language === "ar" ? "أدخل اسم المستخدم" : "Enter username"} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                {/* حقل البريد الإلكتروني */}
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{language === "ar" ? "البريد الإلكتروني" : "Email"}</FormLabel>
@@ -87,6 +115,19 @@ export default function Register() {
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                {/* حقل رقم الهاتف */}
+                <FormField control={form.control} name="phoneNumber" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{language === "ar" ? "رقم الهاتف" : "Phone Number"}</FormLabel>
+                    <FormControl>
+                      <Input data-testid="input-phone" type="text" placeholder="010XXXXXXXX" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                {/* حقل كلمة المرور */}
                 <FormField control={form.control} name="password" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{language === "ar" ? "كلمة المرور" : "Password"}</FormLabel>
@@ -96,8 +137,9 @@ export default function Register() {
                     <FormMessage />
                   </FormItem>
                 )} />
-                <Button data-testid="button-submit" type="submit" className="w-full" disabled={registerMutation.isPending}>
-                  {registerMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+
+                <Button data-testid="button-submit" type="submit" className="w-full" disabled={isPending}>
+                  {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   {language === "ar" ? "إنشاء الحساب" : "Create Account"}
                 </Button>
               </form>

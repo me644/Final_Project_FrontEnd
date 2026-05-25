@@ -41,6 +41,9 @@ export default function History() {
     query: { enabled: isAuthenticated, queryKey: getGetHistoryQueryKey() },
   });
 
+  // تأمين مصفوفة السجل لضمان الحسابات والـ Rendering السليم
+  const hasRecords = Array.isArray(history) && history.length > 0;
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
@@ -51,15 +54,26 @@ export default function History() {
         <p className="text-muted-foreground mb-8">{language === "ar" ? "جميع تشخيصاتك السابقة" : "All your past diagnoses"}</p>
 
         {isLoading ? (
-          <div className="space-y-3">{[1,2,3,4].map(i => <Skeleton key={i} className="h-20 w-full" />)}</div>
-        ) : !history?.length ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-20 w-full" />)}
+          </div>
+        ) : !hasRecords ? (
           <Card>
             <CardContent className="p-12 text-center">
               <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">{language === "ar" ? "لا توجد كشوفات بعد" : "No detections yet"}</p>
+              <p className="text-base font-medium text-foreground mb-1">
+                {language === "ar" ? "لا توجد كشوفات بعد" : "No detections yet"}
+              </p>
+              <p className="text-sm text-muted-foreground mb-6">
+                {language === "ar" ? "ابدأ بفحص النخيل وحماية مزرعتك الآن" : "Start scanning your palms and protect your farm now."}
+              </p>
               <div className="flex gap-3 justify-center">
-                <Button asChild size="sm"><Link href="/detect/image">{language === "ar" ? "كشف بصورة" : "Image Detection"}</Link></Button>
-                <Button asChild variant="outline" size="sm"><Link href="/detect/features">{language === "ar" ? "كشف بخصائص" : "Feature Detection"}</Link></Button>
+                <Button asChild size="sm">
+                  <Link href="/detect/image">{language === "ar" ? "كشف بصورة" : "Image Detection"}</Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/detect/features">{language === "ar" ? "كشف بخصائص" : "Feature Detection"}</Link>
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -78,9 +92,13 @@ export default function History() {
                           <div>
                             <p className="font-semibold text-sm">{record.detectedDisease}</p>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs text-muted-foreground capitalize">{record.palmVariety ?? language === "ar" ? "غير محدد" : "Unknown variety"}</span>
+                              <span className="text-xs text-muted-foreground capitalize">
+                                {record.palmVariety ?? (language === "ar" ? "غير محدد" : "Unknown variety")}
+                              </span>
                               <span className="text-xs text-muted-foreground">·</span>
-                              <span className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(record.createdAt), { addSuffix: true })}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {record.createdAt ? formatDistanceToNow(new Date(record.createdAt), { addSuffix: true }) : ""}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -88,7 +106,7 @@ export default function History() {
                           <Badge variant={urgencyColor(record.urgencyLevel)} className="text-xs">
                             {urgencyLabel(record.urgencyLevel, language)}
                           </Badge>
-                          <span className="text-xs font-medium text-muted-foreground">{Math.round(record.confidence * 100)}%</span>
+                          <span className="text-xs font-medium text-muted-foreground">{Math.round((record.confidence ?? 0) * 100)}%</span>
                         </div>
                       </div>
                     </CardContent>

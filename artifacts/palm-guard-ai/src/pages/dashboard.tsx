@@ -51,7 +51,7 @@ export default function Dashboard() {
   });
 
   if (authLoading) return <div className="flex items-center justify-center min-h-[60vh]"><Skeleton className="h-10 w-48" /></div>;
-
+   console.log("History Data Type:", typeof history, history);
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
       <motion.div initial="hidden" animate="visible" custom={0} variants={fadeUp}>
@@ -82,7 +82,7 @@ export default function Dashboard() {
       </div>
 
       {/* Disease Breakdown */}
-      {stats && stats.diseaseBreakdown.length > 0 && (
+      {stats && stats.diseaseBreakdown?.length > 0 && (
         <motion.div initial="hidden" animate="visible" custom={5} variants={fadeUp} className="mb-8">
           <Card>
             <CardHeader>
@@ -156,7 +156,7 @@ export default function Dashboard() {
           </Card>
         ) : (
           <div className="space-y-3">
-            {history.slice(0, 5).map((record) => (
+          {Array.isArray(history) && history.slice(0, 5).map((record) => (
               <Link key={record.id} href={`/history/${record.id}`}>
                 <Card className="hover:shadow-md transition-all hover:-translate-y-0.5 cursor-pointer">
                   <CardContent className="p-4">

@@ -2,7 +2,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useLocation } from "wouter";
-import { useLogin } from "@workspace/api-client-react";
+import React, { useState } from "react"; // ضفنا useState هنا عشان الـ Loading والـ Pending
+import { loginUser } from "@/lib/authAndBusinessService"; // استدعاء دالتنا الجديدة
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/hooks/use-translation";
 import { Button } from "@/components/ui/button";
@@ -14,38 +15,51 @@ import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 
 const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
+  password: z.string().min(1, { message: "كلمة المرور مطلوبة" }),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 export default function Login() {
-  const { t, language } = useTranslation();
+  const { language } = useTranslation();
   const { setToken } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const loginMutation = useLogin();
+  
+  // عملنا State للـ Loading بدل الـ Mutation القديمة
+  const [isPending, setIsPending] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = (values: FormValues) => {
-    loginMutation.mutate({ data: values }, {
-      onSuccess: (data) => {
+  // تعديل الـ onSubmit ليتصل بالـ .NET API مباشرة
+  const onSubmit = async (values: FormValues) => {
+    setIsPending(true);
+    try {
+      // الاتصال بالـ .NET API وحفظ التوكن
+      const data = await loginUser(values);
+      
+      // إعلام الـ Auth Context بالتوكن الجديد عشان يفتح باقي الصفحات المحمية
+      if (data && data.token) {
         setToken(data.token);
-        setLocation("/dashboard");
-      },
-      onError: () => {
-        toast({
-          title: language === "ar" ? "فشل تسجيل الدخول" : "Login failed",
-          description: language === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "Invalid email or password",
-          variant: "destructive",
-        });
-      },
-    });
+      }
+      
+      // التوجيه للـ Dashboard
+      setLocation("/dashboard");
+      
+    } catch (error: any) {
+      console.error("Login Error:", error);
+      toast({
+        title: language === "ar" ? "فشل تسجيل الدخول" : "Login failed",
+        description: language === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "Invalid email or password",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -87,8 +101,8 @@ export default function Login() {
                     <FormMessage />
                   </FormItem>
                 )} />
-                <Button data-testid="button-submit" type="submit" className="w-full" disabled={loginMutation.isPending}>
-                  {loginMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                <Button data-testid="button-submit" type="submit" className="w-full" disabled={isPending}>
+                  {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   {language === "ar" ? "تسجيل الدخول" : "Sign In"}
                 </Button>
               </form>
