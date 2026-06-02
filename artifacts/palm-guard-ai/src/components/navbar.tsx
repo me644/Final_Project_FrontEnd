@@ -14,15 +14,11 @@ export function Navbar() {
   const [, setLocation] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const logoutMutation = useLogout();
-
-  const handleLogout = () => {
-    logoutMutation.mutate(undefined, {
-      onSuccess: () => {
-        setToken(null);
-        setLocation("/");
-      }
-    });
-  };
+const handleLogout = () => {
+  localStorage.removeItem('token');  // ← ضيف السطر ده
+  setToken(null);
+  setLocation("/login");
+};
 
   const toggleLanguage = () => {
     setLanguage(language === "en" ? "ar" : "en");
@@ -60,6 +56,9 @@ export function Navbar() {
               <Link href="/history" className="text-sm font-medium transition-colors hover:text-primary">
                 {t("nav.history")}
               </Link>
+              <Link href="/report" className="text-sm font-medium transition-colors hover:text-primary">
+  Report
+</Link>
             </>
           ) : (
             <Link href="/diseases" className="text-sm font-medium transition-colors hover:text-primary">
@@ -117,6 +116,7 @@ export function Navbar() {
               <Link href="/detect/image" className="p-2 border-b" onClick={() => setMobileOpen(false)}>{t("nav.detect")}</Link>
               <Link href="/diseases" className="p-2 border-b" onClick={() => setMobileOpen(false)}>{t("nav.diseases")}</Link>
               <Link href="/history" className="p-2 border-b" onClick={() => setMobileOpen(false)}>{t("nav.history")}</Link>
+               <Link href="/report" className="p-2 border-b" onClick={() => setMobileOpen(false)}>Report</Link>
               <Button variant="destructive" onClick={() => { handleLogout(); setMobileOpen(false); }} className="mt-2">
                 {t("nav.logout")}
               </Button>

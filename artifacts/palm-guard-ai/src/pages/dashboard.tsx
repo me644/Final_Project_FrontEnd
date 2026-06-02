@@ -128,7 +128,7 @@ export default function Dashboard() {
               <p className="text-sm text-muted-foreground">{language === "ar" ? "أدخل بيانات النخلة" : "Enter palm measurements"}</p>
             </div>
             <Button asChild variant="secondary" size="sm">
-              <Link href="/detect/features">{language === "ar" ? "ابدأ" : "Start"}</Link>
+              <Link href="/palms">{language === "ar" ? "ابدأ" : "Start"}</Link>
             </Button>
           </CardContent>
         </Card>

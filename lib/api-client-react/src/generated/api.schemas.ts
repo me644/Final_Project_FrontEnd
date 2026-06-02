@@ -66,6 +66,10 @@ export const FeatureInputPalmVariety = {
 } as const;
 
 export interface FeatureInput {
+  palmId?: number | null;
+
+ 
+ 
   palmVariety: FeatureInputPalmVariety;
   age: number;
   height: number;
